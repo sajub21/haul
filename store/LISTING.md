@@ -3,7 +3,8 @@
 **Name:** Haul: product photos to TikTok Shop
 **Category:** Workflow and planning
 **Language:** English (UK)
-**Website:** https://github.com/sajub21/haul
+**Website:** https://haul-beryl.vercel.app
+**Privacy policy:** https://haul-beryl.vercel.app/privacy.html
 
 **Summary:** Collects photos, text and size charts from AliExpress and Alibaba, removes backgrounds, and fills in your TikTok Shop listing.
 

@@ -4,6 +4,8 @@ A Chrome side panel that turns an AliExpress or Alibaba product page into a TikT
 
 ## Install
 
+See [haul-beryl.vercel.app](https://haul-beryl.vercel.app) for an overview.
+
 1. Download `haul.zip` from the [latest release](https://github.com/sajub21/haul/releases/latest) and unzip it.
 2. Open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and choose the `haul` folder.
 
