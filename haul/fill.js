@@ -1,12 +1,13 @@
 // Runs in the TikTok Shop, eBay or Etsy listing page. It fills the form and stops: it never clicks anything on the page.
-globalThis.haulFill = async ({ shop, title, text, photos, size }) => {
+globalThis.haulFill = async ({ shop, title, text, photos, size, price }) => {
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const LABELS = [
     ['size', /^\W*size (chart|guide)/i],
     ['title', /^\W*(product (name|title)|title)\b/i],
     ['text', /^\W*(product )?description\b/i],
     // headings of other sections, so their inputs are never mistaken for ours
-    ['other', /^\W*((product )?video|category|brand|variations?|(retail )?price|sku|stock|quantity|shipping|package|parcel|warranty|certificat|compliance|manufacturer|product attributes|sales info|condition|item specifics|tags|materials|personali[sz]ation)/i],
+    ['price', /^\W*((retail|item|buy it now|selling|local display) )?price\b/i],
+    ['other', /^\W*((product )?video|category|brand|variations?|compare|sale price|sku|stock|quantity|shipping|package|parcel|warranty|certificat|compliance|manufacturer|product attributes|sales info|condition|item specifics|tags|materials|personali[sz]ation)/i],
     ['photos', /^\W*((product|main) )?(images?|photos?)\b/i],
   ];
   const shown = e => e.checkVisibility?.({ visibilityProperty: true }) ?? true;
@@ -29,7 +30,7 @@ globalThis.haulFill = async ({ shop, title, text, photos, size }) => {
     input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true }));
   };
   // eBay and Etsy have a single photo box, sometimes with no label near it
-  const photoBoxes = () => { const f = files('photos'); return f.length || shop === 'tiktok' ? f : [...files('other'), ...files('title'), ...files(null)]; };
+  const photoBoxes = () => { const f = files('photos'); return f.length || shop === 'tiktok' ? f : [...files('other'), ...files('price'), ...files('title'), ...files(null)]; };
   const done = [], left = [];
 
   if (title) {
@@ -69,6 +70,19 @@ globalThis.haulFill = async ({ shop, title, text, photos, size }) => {
         await wait(200);
       }
       value() ? done.push('Description') : left.push('Description: the editor did not accept the text');
+    }
+  }
+
+  if (price) {
+    const boxes = [...document.querySelectorAll('input:not([type]),input[type=text],input[type=number],input[type=tel]')].filter(e => shown(e) && !e.readOnly && !e.disabled);
+    const box = boxes.find(e => e.name === 'price') || boxes.find(e => kindOf(e) === 'price');
+    if (!box) left.push(shop === 'tiktok' ? 'Price: TikTok shows its box only after you choose a category. Choose one, then click Fill again' : 'Price: no price box found');
+    else if (box.value.trim() && +box.value !== 0) left.push('Price: already has a number, so it was left alone');
+    else {
+      box.focus();
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), 'value').set.call(box, price);
+      box.dispatchEvent(new Event('input', { bubbles: true })); box.dispatchEvent(new Event('change', { bubbles: true })); box.blur();
+      done.push('Price');
     }
   }
 

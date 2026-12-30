@@ -7,4 +7,10 @@ assert.ok(isSizeTable([['Size','Bust'],['S','84'],['M','88']])); assert.ok(!isSi
 assert.deepEqual(sizeLines('S: Bust 84cm, Waist 66cm\nM: Bust 88cm, Waist 70cm'), [['Size','Bust','Waist'],['S','84cm','66cm'],['M','88cm','70cm']]);
 assert.equal(csv([['=1+1','a,b'],['-5','"q"']]), "'=1+1,\"a,b\"\r\n-5,\"\"\"q\"\"\""); assert.equal(folderName('../A / "B"  c'), 'A B c'); const long = 'Women Mock Neck Long Sleeve Bodycon Mini Dress Solid Color Slim Fit Soft Stretch Pencil Knit';
 assert.equal(fitTitle(long, 80), 'Women Mock Neck Long Sleeve Bodycon Mini Dress Solid Color Slim Fit Soft Stretch'); assert.equal(fitTitle('Short', 80), 'Short'); assert.equal(fitTitle('x'.repeat(90), 80).length, 80);
+const G = [{ id: 1, name: 'Color', values: [{ id: 'a', name: 'Black' }, { id: 'b', name: 'Blue' }, { id: 'c', name: 'Brown' }] }, { id: 2, name: 'Size', values: [{ id: 'x', name: '38' }, { id: 'y', name: '39' }] }];
+const C = (a, b, ok, price) => ({ pick: { 1: a, 2: b }, ok, price });
+const st = HAUL.stockOf(G, [C('a', 'x', true, 10), C('a', 'y', false, 99), C('b', 'x', false, 12), C('b', 'y', false, 12), C('c', 'x', true, 11), C('c', 'y', true, 13)]);
+assert.deepEqual(st.groups[0].values.map(v => v.ok), [true, false, true]); assert.deepEqual([st.min, st.max, st.soldOut], [10, 13, false]);
+assert.deepEqual(st.lines, ['Size by color', 'Black: 38', 'Brown: 38, 39']); assert.equal(st.rows.length, 4);
+assert.equal(HAUL.stockOf(G, [C('a', 'x', false, 10)]).soldOut, true); assert.deepEqual(HAUL.stockOf([], [{ pick: {}, ok: true, price: 5 }]).max, 5);
 console.log('lib ok');

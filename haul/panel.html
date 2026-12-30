@@ -20,9 +20,15 @@
     <div id="work" hidden><p id="worktext" role="status"></p><div class="ticks"><b id="workbar"></b></div></div>
   </section>
 
+  <section id="stock" class="card glass" aria-labelledby="sh" hidden>
+    <h2 id="sh">In stock</h2>
+    <div id="options"></div>
+  </section>
+
   <section id="words" class="card glass" aria-labelledby="wh" hidden>
     <h2 id="wh">Listing text</h2>
     <label for="title">Title <output id="tlen"></output></label><textarea id="title" rows="3"></textarea>
+    <label for="price">Price <output id="cur"></output></label><input id="price" inputmode="decimal" autocomplete="off" aria-describedby="cost"><p id="cost" class="soft"></p>
     <label for="text">Description <output id="dlen"></output></label><textarea id="text" rows="9"></textarea>
   </section>
 

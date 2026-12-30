@@ -13,6 +13,7 @@
 Haul turns a supplier's product page into a TikTok Shop, eBay or Etsy listing without the copying and pasting.
 
 - Get a product's full-size photos, title, description, specifications and size chart from AliExpress or Alibaba.
+- Leave out sold-out colours and sizes automatically, and see the supplier's price.
 - Choose the photos you want and put them in order.
 - Remove backgrounds and place the product on plain white. This runs on your own computer.
 - Edit the title and description before you use them.

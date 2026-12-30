@@ -14,14 +14,17 @@ Use the release, not a clone: the background-removal model is too large for the 
 ## Use
 
 1. Open a product page, click Haul, then **Get this product**.
-2. Choose photos. The first is the main one. **Remove backgrounds** is optional.
-3. Open the new listing page on TikTok Shop, eBay (after choosing a category and condition) or Etsy and click the fill button. Haul never presses publish.
+2. Check the price: Haul starts with the supplier's highest in-stock price, so add postage, fees and profit. Sold-out options are left out.
+3. Choose photos. The first is the main one. **Remove backgrounds** is optional.
+4. Open the new listing page on TikTok Shop, eBay (after choosing a category and condition) or Etsy and click the fill button. Haul never presses publish.
 
 ## Limits
 
 - Computers only. Chrome on phones does not support extensions.
 - On the live UK Seller Center, title and description filling is tested. Photo and size chart filling is tested on a practice form only. The size chart box appears after you choose a category.
 - eBay and Etsy filling is tested on practice forms only.
+- Sold-out photos are recognised when they match an option's photo. Other pictures of a sold-out colour, such as someone wearing it, are not.
+- Haul fills one price. It does not build a shop's table of colours and sizes; `in-stock-options.csv` lists them.
 - Supplier pages change. If a product stops reading properly, the selectors are in `haul/extract.js`.
 - Supplier photos and brands can belong to someone else. Check you have the right to use them.
 

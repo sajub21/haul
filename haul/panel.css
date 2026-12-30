@@ -6,10 +6,11 @@
 html{background:#000;scrollbar-color:#555 #000}
 body{margin:0;background:#000;color:#fff;font:15px/1.45 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased;accent-color:var(--acc);caret-color:var(--acc)}
 ::selection{background:var(--acc);color:#000}
-h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}h1,h2{font-weight:600;letter-spacing:-.02em}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}h1,h2{font-weight:600;letter-spacing:-.02em}
 h1{font-size:20px;line-height:1.25;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}h2{font-size:18px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .soft{color:var(--soft);font-size:13.5px}
-button,textarea{font:inherit;color:inherit}button{min-height:44px;border:0;background:none;cursor:pointer}button:disabled{opacity:.45;cursor:default}
+button,textarea,input{font:inherit;color:inherit}button{min-height:44px;border:0;background:none;cursor:pointer}button:disabled{opacity:.45;cursor:default}
 .solid{background:var(--acc);color:#0b0b0c;font-weight:600;border-radius:22px;padding:10px 20px;transition:scale 200ms var(--out),background-color 200ms}
 .text{font-weight:500;padding:8px 16px;border-radius:22px;background:#ffffff14;border:1px solid var(--line);transition:scale 200ms var(--out),background-color 200ms}
 .solid:active:enabled,.text:active:enabled{scale:.96;transition-duration:70ms}.solid:hover:enabled{background:#f4ff8a}.text:hover:enabled{background:#ffffff2b}
@@ -44,11 +45,14 @@ main{display:grid;gap:14px;padding:14px 14px 96px}
 .picking .tile{cursor:crosshair}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#work{margin-top:14px}#worktext{margin-bottom:8px;font-size:13.5px}
 label{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 6px;font-size:14px;font-weight:600}output{font:500 12.5px var(--mono);color:var(--soft)}output.over{color:var(--bad)}
+#price{display:block;width:100%;min-height:48px;padding:0 14px;border-radius:16px;background:#ffffff0f;border:1px solid var(--line);font-family:var(--mono)}#cost{margin-top:6px}
+#options h3{margin:14px 0 8px;font-size:14px;font-weight:600}#options ul{display:flex;flex-wrap:wrap;gap:6px}#options li{padding:6px 12px;border-radius:14px;background:#ffffff1f;font-size:13.5px;overflow-wrap:anywhere}#options li.out{background:none;border:1px dashed #ffffff73;color:var(--soft);text-decoration:line-through;padding:5px 11px}
+.tile.out img{opacity:.28}.tile.out:hover img{opacity:.4}.tile.out{cursor:default}.tile.out:active{scale:1}.tile em{position:absolute;z-index:1;inset:auto 0 0;padding:4px;background:#000000d9;color:#fff;font:600 12px/1.4 Geist,sans-serif;text-align:center}.picking .tile.out{cursor:crosshair}
 textarea{display:block;width:100%;padding:12px 14px;border-radius:16px;background:#ffffff0f;border:1px solid var(--line);resize:vertical}
 #sizes{margin-top:12px;overflow-x:auto}#sizes img{display:block;width:100%;border-radius:16px;background:#fff}
 table{border-collapse:collapse;font:13px var(--mono);white-space:nowrap}th,td{padding:9px 14px 9px 0;text-align:left;border-bottom:1px solid var(--line)}th{font-weight:600}
 footer{position:fixed;inset:auto 0 0;z-index:5;display:flex;gap:8px;padding:12px 14px 14px;background:linear-gradient(#0000,#000 34%)}footer button{flex:1;padding-inline:10px;white-space:nowrap}footer .text{background:#1b1b1e}footer .text:hover:enabled{background:#333338}
 #toast{position:fixed;z-index:9;left:14px;right:14px;bottom:82px;padding:14px 20px;border-radius:24px;background:#1b1b1e;border:1px solid var(--line);box-shadow:0 20px 50px -10px #000;font-size:14px;white-space:pre-line;animation:rise 400ms var(--out)}
 /* a panel dragged wide */
-@media(min-width:720px){main{grid-template-columns:3fr 2fr;align-items:start}#hero{grid-column:1/-1}#photos{grid-row:2/4}footer{justify-content:flex-end}footer button{flex:0 0 200px}#toast{left:auto;width:420px}}
+@media(min-width:720px){main{grid-template-columns:3fr 2fr;align-items:start}#hero{grid-column:1/-1}#photos{grid-row:2/5}footer{justify-content:flex-end}footer button{flex:0 0 200px}#toast{left:auto;width:420px}}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
