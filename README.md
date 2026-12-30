@@ -14,20 +14,23 @@ Use the release, not a clone: the background-removal model is too large for the 
 ## Use
 
 1. Open a product page, click Haul, then **Get this product**.
-2. Check the price: Haul starts with the supplier's highest in-stock price, so add postage, fees and profit. Sold-out options are left out.
+2. Type your shop's fee, the profit you want and the stock to show. Haul works out a price for every option. Sold-out options are left out.
 3. Choose photos. The first is the main one. **Remove backgrounds** is optional.
 4. Open the new listing page on TikTok Shop, eBay (after choosing a category and condition) or Etsy and click the fill button. Haul never presses publish.
 
 ## Limits
 
 - Computers only. Chrome on phones does not support extensions.
-- On the live UK Seller Center, title and description filling is tested. Photo and size chart filling is tested on a practice form only. The size chart box appears after you choose a category.
+- On the live UK Seller Center, filling the title, description, photos, size chart, price, stock and colour and size table is tested, without submitting. Choose a category first: TikTok hides most boxes until then.
 - eBay and Etsy filling is tested on practice forms only.
 - Sold-out photos are recognised when they match an option's photo. Other pictures of a sold-out colour, such as someone wearing it, are not.
-- Haul fills one price. It does not build a shop's table of colours and sizes; `in-stock-options.csv` lists them.
+- Only TikTok gets its table of colours and sizes filled. For eBay and Etsy, `in-stock-options.csv` lists them with your prices.
+- Tax is not part of the profit figure.
+- Watched products are checked only while Chrome is open. A site can ask for a check or sign-in, and then Haul says it could not look.
+- The brand warning uses a fixed list and does not look at photos.
 - Supplier pages change. If a product stops reading properly, the selectors are in `haul/extract.js`.
 - Supplier photos and brands can belong to someone else. Check you have the right to use them.
 
 ## Develop
 
-`node test/lib.test.mjs` checks image address cleaning and size chart parsing. For a full local copy, put the files listed in `haul/vendor/README.md` in `haul/vendor`.
+`node test/lib.test.mjs` checks the parsing, price, brand, tidying and stock comparison code. For a full local copy, put the files listed in `haul/vendor/README.md` in `haul/vendor`.

@@ -25,10 +25,23 @@
     <div id="options"></div>
   </section>
 
+  <section id="money" class="card glass" aria-labelledby="mh" hidden>
+    <h2 id="mh">Price and profit</h2>
+    <p id="cost" class="soft"></p>
+    <div class="pair">
+      <div><label for="post">Postage <output class="cur"></output></label><input id="post" inputmode="decimal" autocomplete="off"></div>
+      <div><label for="fee">Shop fee <output>%</output></label><input id="fee" inputmode="decimal" autocomplete="off"></div>
+      <div><label for="profit">Profit you want <output class="cur"></output></label><input id="profit" inputmode="decimal" autocomplete="off"></div>
+      <div><label for="each">Stock per option</label><input id="each" inputmode="numeric" autocomplete="off"></div>
+    </div>
+    <label for="price">Selling price <output class="cur"></output></label><input id="price" inputmode="decimal" autocomplete="off" aria-describedby="keep">
+    <p id="keep" role="status"></p>
+  </section>
+
   <section id="words" class="card glass" aria-labelledby="wh" hidden>
-    <h2 id="wh">Listing text</h2>
+    <div class="row"><h2 id="wh">Listing text</h2><button id="tidy" class="text">Tidy up</button></div>
+    <p id="brands" class="warn" role="status" hidden></p>
     <label for="title">Title <output id="tlen"></output></label><textarea id="title" rows="3"></textarea>
-    <label for="price">Price <output id="cur"></output></label><input id="price" inputmode="decimal" autocomplete="off" aria-describedby="cost"><p id="cost" class="soft"></p>
     <label for="text">Description <output id="dlen"></output></label><textarea id="text" rows="9"></textarea>
   </section>
 
@@ -36,9 +49,16 @@
     <div class="row"><h2 id="ch">Size chart</h2><button id="pick" class="text">Pick a photo</button></div>
     <div id="sizes"></div>
   </section>
+
+  <section id="watching" class="card glass" aria-labelledby="ah" hidden>
+    <div class="row"><h2 id="ah">Stock and price alerts</h2><button id="recheck" class="text">Check now</button></div>
+    <p class="soft">Checked about once a day while Chrome is open. A number appears on the Haul icon when something changes.</p>
+    <ul id="watchlist"></ul>
+    <button id="watch" class="text">Watch this product</button>
+  </section>
 </main>
 <footer id="bar" hidden><button id="save" class="text">Save to computer</button><button id="fill" class="solid">Fill shop form</button></footer>
 <div id="toast" role="status" hidden></div>
-<script src="lib.js"></script><script src="panel.js"></script>
+<script src="lib.js"></script><script src="watch.js"></script><script src="panel.js"></script>
 </body>
 </html>

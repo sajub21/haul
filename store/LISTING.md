@@ -14,6 +14,10 @@ Haul turns a supplier's product page into a TikTok Shop, eBay or Etsy listing wi
 
 - Get a product's full-size photos, title, description, specifications and size chart from AliExpress or Alibaba.
 - Leave out sold-out colours and sizes automatically, and see the supplier's price.
+- Work out a selling price from postage, your shop's fee and the profit you want.
+- Fill in TikTok's table of colours and sizes with prices, stock and photos.
+- Get told when a supplier sells out or changes the price.
+- See a warning when the text names a well-known brand.
 - Choose the photos you want and put them in order.
 - Remove backgrounds and place the product on plain white. This runs on your own computer.
 - Edit the title and description before you use them.
@@ -27,8 +31,9 @@ Supplier photos and brand names can belong to someone else. Make sure you have t
 **Single purpose:** Collect product details from a supplier page and fill them into the user's own shop listing.
 
 - **sidePanel:** shows Haul beside the page.
-- **scripting:** reads the open supplier product page and fills in the open TikTok Shop, eBay or Etsy listing form, only when the user clicks.
-- **storage:** remembers the last collected product.
+- **scripting:** reads the open supplier product page and fills in the open TikTok Shop, eBay or Etsy listing form when the user clicks, and reads stock and price on products the user chose to watch.
+- **storage:** remembers the last collected product, price settings and watched products.
+- **alarms:** checks watched products about once a day.
 - **downloads:** saves photos and text when the user clicks Save to computer.
 - **Host access:** AliExpress and Alibaba product pages, their image servers, TikTok Seller Center, eBay and Etsy. No other sites.
 - **Remote code:** No. All code and the background removal model are in the package.

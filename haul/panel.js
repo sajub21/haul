@@ -1,4 +1,4 @@
-const $ = id => document.getElementById(id), { csv, fitTitle, folderName } = HAUL;
+const $ = id => document.getElementById(id), { csv, fitTitle, folderName, sell, keeps, brands, tidyTitle, tidyText } = HAUL;
 const SUPPLIER = /^https:\/\/([\w-]+\.)*(aliexpress\.(com|us)\/item\/|alibaba\.com\/product-detail\/)/;
 // where Haul can fill a form, and each shop's own limits
 const SHOPS = [
@@ -8,7 +8,8 @@ const SHOPS = [
 ];
 const KINDS = { gallery: 'Gallery', colour: 'Options', description: 'Description' }, TEXT_MAX = 10000, PHOTO_START = 9, SAME = 3;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
-let shop = null, P = null, kind = 'gallery', picking = false, tab = null, shownCount = 0;
+let shop = null, P = null, kind = 'gallery', picking = false, tab = null, shownCount = 0, rules = {}; // rules: the seller's own fee, profit, postage and stock, kept between products
+const num = v => Math.max(0, +String(v ?? '').replace(',', '.') || 0);
 
 /* ---- figures, as on the dashboard ---- */
 const DOT = { 0: '01110100011001110101110011000101110', 1: '00100011000010000100001000010001110', 2: '01110100010000100010001000100011111', 3: '11111000100010000010000011000101110', 4: '00010001100101010010111110001000010', 5: '11111100001111000001000011000101110', 6: '00110010001000011110100011000101110', 7: '11111000010001000100010000100001000', 8: '01110100011000101110100011000101110', 9: '01110100011000101111000010001001100' };
@@ -76,20 +77,59 @@ const drawStock = () => {
     el('ul', {}, ...[...g.values].sort((a, b) => b.ok - a.ok).map(v => el('li', { className: v.ok ? '' : 'out' }, v.name, ...(v.ok ? [] : [el('span', { className: 'sr', textContent: ', sold out' })]))))]));
 };
 const drawPrice = () => {
-  const s = P.stock; $('cur').textContent = P.money || ''; $('price').value = P.price ?? '';
-  $('cost').textContent = s?.max ? `Supplier charges ${s.min === s.max ? cash(s.max) : `${cash(s.min)} to ${cash(s.max)}`}${P.tier ? ' ' + P.tier : ''}. Raise this to cover postage, fees and your profit.` : 'No price found on this page. Type your own.';
+  const s = P.stock, d = P.delivery; document.querySelectorAll('.cur').forEach(o => o.textContent = P.money || '');
+  if (!P.typed && s?.max) P.price = priceFor(s.max);
+  for (const [id, v] of [['price', P.price], ['post', P.post], ['fee', rules.fee], ['profit', rules.profit], ['each', rules.each]]) if (document.activeElement !== $(id)) $(id).value = v ?? '';
+  const when = d?.days ? `Arrives in about ${d.days[0] === d.days[1] ? d.days[0] : d.days.join(' to ')} days.` : d?.lead ? `The supplier needs about ${d.lead} days before posting.` : 'No delivery time shown.';
+  $('cost').textContent = (s?.max ? `Supplier charges ${s.min === s.max ? cash(s.max) : `${cash(s.min)} to ${cash(s.max)}`}${P.tier ? ' ' + P.tier : ''}.` : 'No price found on this page. Type your own.') + (d ? ` ${d.cost === 0 ? 'Free postage.' : d.cost ? `Postage ${cash(d.cost)}.` : 'Postage not shown, so type it in.'} ${when}` : '');
+  const left = s?.max && num(P.price) ? keeps(num(P.price), s.max, num(P.post), num(rules.fee)) : null, k = $('keep');
+  k.hidden = left === null; k.classList.toggle('over', left !== null && left < .005);
+  if (left !== null) k.textContent = left < -.004 ? `You would lose ${cash(-left)} on each sale.` : left < .005 ? 'You would make nothing at this price.' : `You keep ${cash(left)} on each sale, before tax${String(P.post ?? '').trim() ? '' : ' and postage'}${s.min !== s.max ? ', on the dearest option' : ''}.`;
 };
-const count = () => { for (const [id, out, max] of [['title', 'tlen', (shop || SHOPS[0]).title], ['text', 'dlen', TEXT_MAX]]) { const n = $(id).value.length; $(out).textContent = `${n}/${max}`; $(out).classList.toggle('over', n > max); } };
+const priceFor = cost => sell(cost, num(P.post), num(rules.fee), num(rules.profit)).toFixed(2);
+const optionPrice = cost => P.typed || !cost ? num(P.price).toFixed(2) : priceFor(cost); // a price typed by hand is used for every option
+const drawBrands = () => { const b = brands(P.title + '\n' + P.text); $('brands').hidden = !b.length; $('brands').textContent = `Brand names found: ${b.join(', ')}. Copies and unlicensed products can get your shop penalised. Take these out unless you may sell the brand, or the words only say what the item fits.`; };
+const drawTidy = () => { $('tidy').textContent = P.before ? 'Undo tidy' : 'Tidy up'; };
+const drawWatch = async () => {
+  const list = await WATCH.all(), on = P && list.some(w => w.url === P.url); $('watching').hidden = !P && !list.length; $('recheck').hidden = !list.length;
+  $('watch').hidden = !P || on;
+  $('watchlist').replaceChildren(...list.map(w => {
+    const news = WATCH.news(w);
+    return el('li', {}, el('a', { href: w.url, target: '_blank', textContent: w.title }),
+      ...(news.length ? news.map(t => el('p', { className: 'news', textContent: t })) : [el('p', { className: 'soft', textContent: w.failed ? 'Could not check it last time. Open it to see if the site wants a check or sign-in.' : 'No changes. Last checked ' + new Date(w.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) })]),
+      el('div', { className: 'acts' }, ...(news.length ? [el('button', { className: 'text', textContent: 'Got it', async onclick() { await WATCH.seen(w.url); drawWatch(); } })] : []), el('button', { className: 'text', textContent: 'Stop watching', ariaLabel: 'Stop watching ' + w.title, async onclick() { await WATCH.drop(w.url); drawWatch(); } })));
+  }));
+};
+const count = () => { for (const [id, out, max] of [['title', 'tlen', (shop || SHOPS[0]).title], ['text', 'dlen', TEXT_MAX]]) { const n = $(id).value.length; $(out).textContent = `${n}/${max}`; $(out).classList.toggle('over', n > max); } drawBrands(); };
 const show = () => {
-  drawStock(); drawPrice();
-  for (const id of ['figure', 'photos', 'words', 'chart', 'bar', 'source']) $(id).hidden = false;
+  drawStock(); drawPrice(); drawTidy(); drawWatch();
+  for (const id of ['figure', 'photos', 'money', 'words', 'chart', 'bar', 'source']) $(id).hidden = false;
   $('site').textContent = P.site; $('name').textContent = P.title || 'Untitled product'; $('source').href = P.url;
   $('title').value = P.title; $('text').value = P.text;
   if (!P.images.some(i => i.kind === kind)) kind = P.images[0]?.kind ?? 'gallery';
   drawPhotos(); drawSize(); count(); context();
 };
 for (const id of ['title', 'text']) $(id).oninput = e => { P[id] = e.target.value; if (id === 'title') $('name').textContent = P.title || 'Untitled product'; count(); keep(); };
-$('price').oninput = e => { P.price = e.target.value.replace(',', '.').trim(); keep(); };
+$('price').oninput = e => { P.price = e.target.value.replace(',', '.').trim(); P.typed = !!P.price; drawPrice(); keep(); };
+$('price').onblur = drawPrice;
+for (const id of ['post', 'fee', 'profit', 'each']) $(id).oninput = e => {
+  const v = e.target.value.trim(); if (id === 'post') P.post = v; if (id !== 'post' || P.delivery?.cost == null) rules[id] = v;
+  if (id !== 'each') P.typed = false; // a new cost or profit means a new price
+  drawPrice(); keep(); chrome.storage.local.set({ rules });
+};
+$('tidy').onclick = () => {
+  if (P.before) { Object.assign(P, P.before); P.before = null; }
+  else { const title = tidyTitle(P.title), text = tidyText(P.text); if (title === P.title && text === P.text) { say('Nothing to tidy here.'); return; } P.before = { title: P.title, text: P.text }; Object.assign(P, { title, text }); say('Tidied. Read it through before you list it.'); }
+  $('title').value = P.title; $('text').value = P.text; $('name').textContent = P.title || 'Untitled product'; count(); drawTidy(); keep();
+};
+$('watch').onclick = async () => { await WATCH.add(P); drawWatch(); say('Haul will watch this product.'); };
+$('recheck').onclick = () => busy('recheck', 'Checking…', async () => {
+  const list = await WATCH.all(); let bad = 0;
+  for (const w of list) { if (!await WATCH.check(w)) bad++; await drawWatch(); }
+  const n = (await WATCH.all()).filter(w => WATCH.news(w).length).length;
+  say([n ? `${n} of ${list.length} changed.` : 'No changes.', bad && `${bad} could not be checked.`].filter(Boolean).join(' '));
+});
+chrome.storage.onChanged.addListener(c => c.watch && drawWatch());
 $('all').onclick = () => { const list = P.images.filter(i => i.kind === kind && !i.out), off = list.every(i => i.n); let n = chosen().length; list.forEach(i => i.n = off ? 0 : i.n || ++n); renumber(); drawPhotos(); keep(); };
 $('pick').onclick = () => { picking = !picking; drawPhotos(); if (picking) $('photos').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }); };
 
@@ -137,7 +177,7 @@ $('grab').onclick = async () => {
     const ready = r.images.filter(i => !i.out && i.kind !== 'description'), opts = ready.filter(i => i.option), firsts = ready.filter(i => !i.option);
     const pick = new Set([...firsts.slice(0, PHOTO_START - Math.min(opts.length, 4)), ...opts, ...firsts].slice(0, PHOTO_START));
     let n = 0;
-    P = { ...r, sizeUrl: null, price: r.stock.max ? r.stock.max.toFixed(2) : '', text: [r.text, r.stock.lines.length && 'Available options\n' + r.stock.lines.join('\n'), specs && 'Specifications\n' + specs].filter(Boolean).join('\n\n'), images: r.images.map(i => ({ ...i, n: pick.has(i) ? ++n : 0 })) };
+    P = { ...r, sizeUrl: null, price: '', typed: false, before: null, post: r.delivery.cost ?? rules.post ?? '', text: [r.text, r.stock.lines.length && 'Available options\n' + r.stock.lines.join('\n'), specs && 'Specifications\n' + specs].filter(Boolean).join('\n\n'), images: r.images.map(i => ({ ...i, n: pick.has(i) ? ++n : 0 })) };
     kind = 'gallery'; picking = false; show(); keep();
     const out = r.stock.groups.flatMap(g => g.values).filter(v => !v.ok).length;
     if (r.stock.soldOut) say('This product is completely sold out.', 10000); else if (out) say(`${out} sold-out ${out === 1 ? 'option was' : 'options were'} left out.`);
@@ -193,7 +233,7 @@ $('save').onclick = () => busy('save', 'Saving…', async () => {
   for (const i of chosen()) { const b = i.cut || await original(i); out.push([String(i.n).padStart(2, '0') + '.' + ext(b), b]); }
   out.push(['listing.txt', new Blob([`${P.title}\n${P.price ? `Price: ${P.money || ''}${P.price}\n` : ''}\n${P.text}\n\nSource: ${P.url}\n`], { type: 'text/plain' })]);
   if (P.size) out.push(['size-chart.csv', new Blob(['\ufeff' + csv(P.size)], { type: 'text/csv' })]);
-  if (P.stock?.rows) out.push(['in-stock-options.csv', new Blob(['\ufeff' + csv(P.stock.rows)], { type: 'text/csv' })]);
+  if (P.stock?.rows) out.push(['in-stock-options.csv', new Blob(['\ufeff' + csv(P.stock.rows.map((r, y) => [...r, y ? optionPrice(+r.at(-1)) : 'Your price']))], { type: 'text/csv' })]);
   const s = await sizeImage(); if (s) out.push(['size-chart.jpg', s]);
   for (const [name, blob] of out) { const url = URL.createObjectURL(blob); await chrome.downloads.download({ url, filename: dir + name, conflictAction: 'uniquify' }); setTimeout(() => URL.revokeObjectURL(url), 60000); }
   say(`Saved ${out.length} files in Downloads/${dir.slice(0, -1)}`);
@@ -207,13 +247,24 @@ $('fill').onclick = () => busy('fill', 'Filling…', async () => {
   const s = own || P.sizeUrl ? await sizeImage() : null, room = to.photos - (s && !own ? 1 : 0);
   for (const i of chosen().slice(0, room)) photos.push(await pack(await jpeg(i.cut || await original(i)), `photo-${i.n}.jpg`));
   if (s && !own) photos.push(await pack(s, 'size-chart.jpg'));
+  // TikTok's own table of colours and sizes. The other shops keep theirs in a separate window.
+  const s1 = P.stock, groups = own && s1?.combos?.length && !s1.soldOut ? s1.groups.slice(0, 3) : [];
+  const options = groups.length ? { groups: [], rows: s1.combos.filter(c => c.names.every((n, k) => s1.groups[k].values.some(v => v.ok && v.name === n))).map(c => ({ names: c.names.slice(0, 3), price: clash ? '' : optionPrice(c.price), stock: !c.ok ? '0' : num(rules.each) ? String(Math.min(Math.floor(num(rules.each)), c.qty ?? Infinity)) : '' })) } : null;
+  const pictured = groups.findIndex(g => g.values.some(v => v.image));
+  for (const [k, g] of groups.entries()) {
+    const values = []; for (const v of g.values.filter(v => v.ok)) { const i = P.images.find(i => i.url === v.image); values.push({ name: v.name, photo: k === pictured && v.image ? await pack(await jpeg(i?.cut || await original(i ?? { url: v.image })), 'option.jpg').catch(() => null) : null }); }
+    options.groups.push({ name: g.name, values });
+  }
   const title = fitTitle(P.title, to.title), text = P.text + (!own && P.size && !P.sizeUrl ? '\n\nSize chart\n' + P.size.map(r => r.join(' | ')).join('\n') : '');
   await chrome.scripting.executeScript({ target, files: ['fill.js'] });
-  const [{ result: r }] = await chrome.scripting.executeScript({ target, func: d => haulFill(d), args: [{ shop: to.id, title, text: text.slice(0, TEXT_MAX), photos, size: own && s ? await pack(s, 'size-chart.jpg') : null, price }] });
+  const [{ result: r }] = await chrome.scripting.executeScript({ target, func: d => haulFill(d), args: [{ shop: to.id, title, text: text.slice(0, TEXT_MAX), photos, size: own && s ? await pack(s, 'size-chart.jpg') : null, price, options, stock: num(rules.each) ? String(Math.floor(num(rules.each))) : '' }] });
+  if (!own && P.stock?.groups.length) r.left.push(`Colours and sizes: ${to.name} adds these in a separate window, so add them yourself. Save to computer gives you the list with prices`);
+  const named = brands(P.title + '\n' + P.text); if (named.length) r.left.push('Brand names in the text: ' + named.join(', '));
+  if (r.done.includes('Title') && P.stock?.max && !(await WATCH.all()).some(w => w.url === P.url)) { await WATCH.add(P); r.left.push('Haul will now watch this product for stock and price changes'); }
   if (clash) r.left.push(`Price: ${to.name} here uses ${home} but the supplier price is in ${P.money}, so it was left empty`);
   if (title !== P.title && r.done.includes('Title')) r.left.unshift(`Title: shortened to fit ${to.name}'s ${to.title} characters`);
   say([r.done.length ? 'Filled: ' + r.done.join(', ') : 'Nothing was filled.', ...r.left, r.done.length && 'Check everything, then publish it yourself.'].filter(Boolean).join('\n'), 20000);
 });
 
 /* ---- start ---- */
-chrome.storage.local.get('product').then(({ product }) => { if (product) { P = product; show(); } else context(); });
+chrome.storage.local.get(['product', 'rules']).then(({ product, rules: mine }) => { rules = mine ?? {}; drawWatch(); if (product) { P = product; show(); } else context(); });

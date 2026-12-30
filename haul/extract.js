@@ -1,6 +1,7 @@
 // Runs in the supplier page (MAIN world, after lib.js) and returns the product as plain data.
 (async () => {
-  const { fullUrl, fileKey, readTable, isSizeTable, sizeLines, stockOf } = HAUL;
+  const { fullUrl, fileKey, readTable, isSizeTable, sizeLines, stockOf, delivery } = HAUL;
+  const quick = globalThis.HAUL_QUICK; delete globalThis.HAUL_QUICK; // a stock check needs no photos or description
   const $ = (q, n = document) => n.querySelector(q), $$ = (q, n = document) => [...n.querySelectorAll(q)];
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const until = async (test, ms) => { for (const end = Date.now() + ms; Date.now() < end; await wait(200)) { const v = test(); if (v) return v; } return null; };
@@ -9,7 +10,7 @@
   const images = [], had = new Set();
   const add = (url, kind, name = '') => { const u = fullUrl(url); if (u && !had.has(fileKey(u))) { had.add(fileKey(u)); images.push({ url: u, kind, name: name || '' }); } };
 
-  let title, specs = [], blocks = [], groups = [], combos = [], money = '', sizes = null, tier = '';
+  let title, specs = [], blocks = [], groups = [], combos = [], money = '', sizes = null, tier = '', post = '', lead = null;
   const top = scrollY;
   const see = async (find, ready, ms) => { const el = await until(find, 2500); if (!el) return null; el.scrollIntoView({ block: 'start' }); return until(ready, ms); };
 
@@ -30,17 +31,19 @@
       combos = Object.values(sku.info).map(c => {
         const [shownAs, whole, part] = (c.skuCurrentPriceLocal || '').normalize('NFKC').split('|'); // "£1,025.79|1025|79"
         money ||= (shownAs || '').replace(/[\d.,\s]/g, '');
-        return { pick: Object.fromEntries((c.skuAttr || '').split(';').map(x => x.split('#')[0].split(':'))), ok: !!c.salable && c.skuStock !== 0, price: whole ? +(whole.replace(/\D/g, '') + '.' + (part || '0')) : null };
+        return { pick: Object.fromEntries((c.skuAttr || '').split(';').map(x => x.split('#')[0].split(':'))), ok: !!c.salable && c.skuStock !== 0, qty: c.skuStock ?? null, price: whole ? +(whole.replace(/\D/g, '') + '.' + (part || '0')) : null };
       });
       const measured = groups.flatMap(g => g.values).map(v => [v, Object.values(sku).map(g => g?.[v.id]?.data?.propertySizeChartInfo).find(x => x?.length)]).filter(x => x[1]);
       if (measured.length) { const heads = [...new Set(measured.flatMap(([, m]) => m.map(x => x.name)))]; sizes = [['Size', ...heads], ...measured.map(([v, m]) => [v.name, ...heads.map(h => m.find(x => x.name === h)?.value ?? '')])]; }
     } else {
       groups = $$('[class*="sku-item--property"]').map((g, k) => ({ id: k, name: $('[class*="sku-item--title"]', g)?.innerText.split(/[:\n]/)[0] || 'Option', values: $$('[data-sku-col]', g).map((e, i) => ({ id: i, name: e.title || $('img', e)?.alt || e.innerText, image: fullUrl($('img', e) && src($('img', e))), dashed: /soldOut/i.test(e.className) })) }));
       const now = ($('[class*="price-default--current"]')?.innerText || '').normalize('NFKC'), n = parseFloat(now.replace(/[^\d.]/g, '')); money = now.replace(/[\d.,\s]/g, '');
-      if (n) combos = groups.flatMap(g => g.values.map(v => ({ pick: { [g.id]: v.id }, ok: !v.dashed, price: n })));
+      if (n) combos = groups.length ? groups.flatMap(g => g.values.map(v => ({ pick: { [g.id]: v.id }, ok: !v.dashed, price: n }))) : [{ pick: {}, ok: true, price: n }];
     }
     groups.forEach(g => g.values.forEach(v => add(v.image, 'colour', v.name)));
     $$('[class*="sku-item--image"] img').forEach(i => add(src(i), 'colour', i.alt));
+    if (quick) return { title, money, stock: stockOf(groups, combos) };
+    post = (await until(() => $('.dynamic-shipping')?.innerText, 3000)) || '';
     $('#nav-specification button')?.click();
     const root = () => $$('#product-description, #product-description *').find(e => e.shadowRoot)?.shadowRoot;
     const filled = r => $('img', r) || [...r.children].some(e => !/STYLE|SCRIPT/.test(e.tagName) && e.innerText?.trim());
@@ -61,10 +64,12 @@
     combos = Object.entries(p?.sku?.skuInfoMap || {}).map(([key, s]) => {
       const pick = Object.fromEntries(key.split(';').filter(Boolean).map(x => x.split(':'))), store = inv[s.id]?.warehouseInventoryList;
       const off = groups.some(g => g.values.some(v => !v.usable && String(pick[g.id]) === String(v.id)));
-      return { pick, ok: !off && (!store || store.some(w => +w.inventoryCount > 0)), price: step?.price ?? null }; // no count given means the supplier did not say it is sold out
+      return { pick, ok: !off && (!store || store.some(w => +w.inventoryCount > 0)), qty: store ? store.reduce((n, w) => n + (+w.inventoryCount || 0), 0) : null, price: step?.price ?? null }; // no count given means the supplier did not say it is sold out
     });
     if (!combos.length && step) combos = [{ pick: {}, ok: true, price: step.price }];
     groups.forEach(g => g.values.forEach(v => add(v.image, 'colour', v.name)));
+    if (quick) return { title, money, stock: stockOf(groups, combos) };
+    lead = window.detailData?.globalData?.trade?.leadTimeInfo?.ladderPeriodList?.[0]?.processPeriod ?? null;
     specs = [...p?.productBasicProperties ?? [], ...p?.productOtherProperties ?? []].map(a => [a.attrName, a.attrValue]);
     const frame = () => $$('iframe[src*="descIframe"]').map(f => f.contentDocument?.body).find(b => b && (b.innerText.trim() || $('img', b)));
     const own = () => $$('.module-structure-description').filter(e => !$('.module-structure-description', e) && !/^\s*About this supplier/i.test(e.innerText) && ($('img', e) || e.innerText.length > 80));
@@ -96,7 +101,7 @@
   images.forEach(i => { const k = fileKey(i.url); i.out = stock.soldOut || gone.has(k) && !inStock.has(k); i.option = inStock.has(k); });
 
   return {
-    stock, money, tier,
+    stock, money, tier, delivery: { ...delivery(post, stock.max), lead },
     site: ali ? 'AliExpress' : 'Alibaba', url: location.origin + location.pathname, title: title.replace(/\s+/g, ' ').trim(),
     images, text, size: sizes || size || sizeLines(text),
     specs: [...new Map(specs.filter(([k, v]) => k?.trim() && v?.trim()).map(([k, v]) => [k.trim(), v.trim()]))],

@@ -13,4 +13,14 @@ const st = HAUL.stockOf(G, [C('a', 'x', true, 10), C('a', 'y', false, 99), C('b'
 assert.deepEqual(st.groups[0].values.map(v => v.ok), [true, false, true]); assert.deepEqual([st.min, st.max, st.soldOut], [10, 13, false]);
 assert.deepEqual(st.lines, ['Size by color', 'Black: 38', 'Brown: 38, 39']); assert.equal(st.rows.length, 4);
 assert.equal(HAUL.stockOf(G, [C('a', 'x', false, 10)]).soldOut, true); assert.deepEqual(HAUL.stockOf([], [{ pick: {}, ok: true, price: 5 }]).max, 5);
+const { sell, keeps, delivery, brands, tidyTitle, tidyText, changes, snapshot } = HAUL, at = new Date(2026, 11, 30);
+assert.equal(sell(10, 2, 10, 5), 18.89); assert.ok(Math.abs(keeps(18.89, 10, 2, 10) - 5) < .01); assert.equal(sell(10, 0, 0, 0), 10); assert.equal(sell(1.1, 2.2, 0, 0), 3.3);
+assert.deepEqual(delivery('Free shipping \nEstimated Delivery: Jan 07 - 12', 5, at), { cost: 0, days: [8, 13] });
+assert.deepEqual(delivery('Free shipping over ￡8.00\nEstimated Delivery: Jan 28 - Feb 04', 1.16, at), { cost: null, days: [29, 36] }); assert.equal(delivery('Free shipping over ￡8.00', 9, at).cost, 0);
+assert.equal(delivery('Shipping: ￡1.99\nDelivery: Jan 06', 5, at).cost, 1.99); assert.deepEqual(delivery('', 5, at), { cost: null, days: null });
+assert.deepEqual(brands('NIKE style shoes, nike, Hello  Kitty bag'), ['nike', 'Hello  Kitty']); assert.deepEqual(brands('Pineapple mind the gap, stitching, warm coach jacket, yetis'), []);
+assert.equal(tidyTitle('2025 New Arrival Women Boots Winter Boot Warm Boots Wholesale Hot Sale'), 'Women Boots Winter Boot Warm'); assert.equal(tidyTitle('Size 38 39 Shoes'), 'Size 38 39 Shoes');
+assert.equal(tidyText('Soft and warm\nContact us for wholesale\nChoice: yes\nMaterial: Cotton\nMaterial: Cotton'), 'Soft and warm\nMaterial: Cotton');
+const w0 = snapshot({ money: '£', stock: st }); assert.deepEqual(w0.live, ['Black / 38', 'Brown / 38', 'Brown / 39']);
+assert.deepEqual(changes(w0, { ...w0, live: ['Black / 38'], max: 20 }), ['Sold out: Brown / 38, Brown / 39', 'Price up from £13.00 to £20.00']); assert.deepEqual(changes(w0, { ...w0, max: 13.1 }), []); assert.deepEqual(changes(w0, { ...w0, soldOut: true }), ['Completely sold out']);
 console.log('lib ok');
