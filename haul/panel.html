@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Haul</title>
+<link rel="stylesheet" href="panel.css">
+<body>
+<main>
+  <section id="hero" class="card glow" aria-labelledby="name">
+    <div class="row"><span id="site" class="chip">Haul</span><a id="source" class="link" target="_blank" hidden>Open product</a></div>
+    <h1 id="name">Open a product on AliExpress or Alibaba</h1>
+    <div id="figure" hidden><div id="count" role="img"></div><p id="of"></p><div class="ticks"><b id="ruler"></b></div></div>
+    <button id="grab" class="solid" disabled>Get this product</button>
+  </section>
+
+  <section id="photos" class="card glass" aria-labelledby="ph" hidden>
+    <div class="row"><h2 id="ph">Photos</h2><button id="all" class="text">Choose all</button></div>
+    <div id="kinds" class="tabs" role="group" aria-label="Photo groups"></div>
+    <p id="hint" class="soft"></p>
+    <ul id="grid"></ul>
+    <div class="acts"><button id="cut" class="text">Remove backgrounds</button><button id="undo" class="text" hidden>Restore originals</button></div>
+    <div id="work" hidden><p id="worktext" role="status"></p><div class="ticks"><b id="workbar"></b></div></div>
+  </section>
+
+  <section id="words" class="card glass" aria-labelledby="wh" hidden>
+    <h2 id="wh">Listing text</h2>
+    <label for="title">Title <output id="tlen"></output></label><textarea id="title" rows="3"></textarea>
+    <label for="text">Description <output id="dlen"></output></label><textarea id="text" rows="9"></textarea>
+  </section>
+
+  <section id="chart" class="card glass" aria-labelledby="ch" hidden>
+    <div class="row"><h2 id="ch">Size chart</h2><button id="pick" class="text">Pick a photo</button></div>
+    <div id="sizes"></div>
+  </section>
+</main>
+<footer id="bar" hidden><button id="save" class="text">Save to computer</button><button id="fill" class="solid">Fill TikTok form</button></footer>
+<div id="toast" role="status" hidden></div>
+<script src="lib.js"></script><script src="panel.js"></script>
+</body>
+</html>

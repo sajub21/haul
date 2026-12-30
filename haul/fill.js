@@ -1,0 +1,94 @@
+// Runs in the TikTok Seller Center page. It fills the product form and stops: it never clicks anything on the page.
+globalThis.haulFill = async ({ title, text, photos, size }) => {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const LABELS = [
+    ['size', /^\W*size (chart|guide)/i],
+    ['title', /^\W*(product (name|title)|title)\b/i],
+    ['text', /^\W*(product )?description\b/i],
+    // headings of other sections, so their inputs are never mistaken for ours
+    ['other', /^\W*((product )?video|category|brand|variations?|(retail )?price|sku|stock|quantity|shipping|package|parcel|warranty|certificat|compliance|manufacturer|product attributes|sales info)/i],
+    ['photos', /^\W*((product|main) )?(images?|photos?)\b/i],
+  ];
+  const shown = e => e.checkVisibility?.({ visibilityProperty: true }) ?? true;
+  const kindOf = field => {
+    let kind = null;
+    for (const e of document.querySelectorAll('label,legend,h1,h2,h3,h4,h5,p,span,div')) {
+      if (!(e.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+      const own = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data).join(' ').trim();
+      if (!own || own.length > 40 || !shown(e)) continue;
+      const hit = LABELS.find(([, re]) => re.test(own));
+      if (hit) kind = hit[0];
+    }
+    return kind;
+  };
+  const files = kind => [...document.querySelectorAll('input[type=file]')].filter(i => (!i.accept || /image|png|jpe?g/i.test(i.accept)) && !i.disabled && kindOf(i) === kind);
+  const toFile = ({ name, type, b64 }) => new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], name, { type });
+  const give = (input, list) => {
+    const dt = new DataTransfer(); list.forEach(f => dt.items.add(f));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  const done = [], left = [];
+
+  if (title) {
+    const box = [...document.querySelectorAll('input:not([type]),input[type=text],textarea')].find(e => shown(e) && !e.readOnly && !e.disabled && (kindOf(e) === 'title' || /product (name|title)/i.test(e.placeholder)));
+    if (!box) left.push('Title: no product name box found');
+    else if (box.value.trim()) left.push('Title: already has text, so it was left alone');
+    else {
+      const max = box.maxLength > 0 ? box.maxLength : 255;
+      box.focus();
+      // React only notices a value set through the element's own setter
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), 'value').set.call(box, title.slice(0, max));
+      box.dispatchEvent(new Event('input', { bubbles: true })); box.dispatchEvent(new Event('change', { bubbles: true })); box.blur();
+      done.push('Title');
+    }
+  }
+
+  if (text) {
+    const box = [...document.querySelectorAll('[contenteditable=true],textarea')].find(e => shown(e) && !e.readOnly && !e.disabled && kindOf(e) === 'text');
+    const value = () => (box.value ?? box.innerText).trim();
+    if (!box) left.push('Description: no description box found');
+    else if (value()) left.push('Description: already has text, so it was left alone');
+    else {
+      box.focus();
+      if ('value' in box) {
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), 'value').set.call(box, text);
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+      } else {
+        const r = document.createRange(); r.selectNodeContents(box); getSelection().removeAllRanges(); getSelection().addRange(r);
+        const dt = new DataTransfer(); dt.setData('text/plain', text);
+        box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+        await wait(300);
+        if (!value()) document.execCommand('insertText', false, text);
+        await wait(200);
+      }
+      value() ? done.push('Description') : left.push('Description: the editor did not accept the text');
+    }
+  }
+
+  if (photos.length) {
+    if (window.haulSent) left.push('Photos: already sent to this page. Reload it to send them again');
+    else {
+      const list = photos.map(toFile); let sent = 0;
+      const many = files('photos').find(i => i.multiple);
+      if (many) { give(many, list); sent = list.length; }
+      else {
+        const used = new Set();
+        for (const f of list) { // one box per photo, and the page may add the next box only after an upload
+          const box = files('photos').find(i => !used.has(i) && !i.files.length);
+          if (!box) break;
+          used.add(box); give(box, [f]); sent++; await wait(700);
+        }
+      }
+      if (sent) { window.haulSent = true; done.push(sent === 1 ? '1 photo' : sent + ' photos'); }
+      if (sent < list.length) left.push(sent ? `Photos: the page had room for ${sent} of ${list.length}` : 'Photos: no photo upload box found');
+    }
+  }
+
+  if (size) {
+    const box = files('size').find(i => !i.files.length);
+    if (box) { give(box, [toFile(size)]); done.push('Size chart'); }
+    else left.push('Size chart: TikTok shows its box only after you choose a category. Choose one, then click Fill again');
+  }
+  return { done, left };
+};
