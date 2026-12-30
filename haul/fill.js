@@ -1,12 +1,12 @@
-// Runs in the TikTok Seller Center page. It fills the product form and stops: it never clicks anything on the page.
-globalThis.haulFill = async ({ title, text, photos, size }) => {
+// Runs in the TikTok Shop, eBay or Etsy listing page. It fills the form and stops: it never clicks anything on the page.
+globalThis.haulFill = async ({ shop, title, text, photos, size }) => {
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const LABELS = [
     ['size', /^\W*size (chart|guide)/i],
     ['title', /^\W*(product (name|title)|title)\b/i],
     ['text', /^\W*(product )?description\b/i],
     // headings of other sections, so their inputs are never mistaken for ours
-    ['other', /^\W*((product )?video|category|brand|variations?|(retail )?price|sku|stock|quantity|shipping|package|parcel|warranty|certificat|compliance|manufacturer|product attributes|sales info)/i],
+    ['other', /^\W*((product )?video|category|brand|variations?|(retail )?price|sku|stock|quantity|shipping|package|parcel|warranty|certificat|compliance|manufacturer|product attributes|sales info|condition|item specifics|tags|materials|personali[sz]ation)/i],
     ['photos', /^\W*((product|main) )?(images?|photos?)\b/i],
   ];
   const shown = e => e.checkVisibility?.({ visibilityProperty: true }) ?? true;
@@ -28,10 +28,12 @@ globalThis.haulFill = async ({ title, text, photos, size }) => {
     input.files = dt.files;
     input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true }));
   };
+  // eBay and Etsy have a single photo box, sometimes with no label near it
+  const photoBoxes = () => { const f = files('photos'); return f.length || shop === 'tiktok' ? f : [...files('other'), ...files('title'), ...files(null)]; };
   const done = [], left = [];
 
   if (title) {
-    const box = [...document.querySelectorAll('input:not([type]),input[type=text],textarea')].find(e => shown(e) && !e.readOnly && !e.disabled && (kindOf(e) === 'title' || /product (name|title)/i.test(e.placeholder)));
+    const box = document.querySelector('input[name=title],textarea[name=title]') || [...document.querySelectorAll('input:not([type]),input[type=text],textarea')].find(e => shown(e) && !e.readOnly && !e.disabled && (kindOf(e) === 'title' || /product (name|title)/i.test(e.placeholder)));
     if (!box) left.push('Title: no product name box found');
     else if (box.value.trim()) left.push('Title: already has text, so it was left alone');
     else {
@@ -45,7 +47,10 @@ globalThis.haulFill = async ({ title, text, photos, size }) => {
   }
 
   if (text) {
-    const box = [...document.querySelectorAll('[contenteditable=true],textarea')].find(e => shown(e) && !e.readOnly && !e.disabled && kindOf(e) === 'text');
+    // eBay keeps its description editor in a frame of its own
+    const frame = document.querySelector('iframe[title="Description" i],iframe[aria-label="Description" i]');
+    let body = null; try { body = frame?.contentDocument?.body; } catch { /* another site's frame */ }
+    const box = body || [...document.querySelectorAll('[contenteditable=true],textarea')].find(e => shown(e) && !e.readOnly && !e.disabled && kindOf(e) === 'text');
     const value = () => (box.value ?? box.innerText).trim();
     if (!box) left.push('Description: no description box found');
     else if (value()) left.push('Description: already has text, so it was left alone');
@@ -55,11 +60,12 @@ globalThis.haulFill = async ({ title, text, photos, size }) => {
         Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), 'value').set.call(box, text);
         box.dispatchEvent(new Event('input', { bubbles: true }));
       } else {
-        const r = document.createRange(); r.selectNodeContents(box); getSelection().removeAllRanges(); getSelection().addRange(r);
+        const doc = box.ownerDocument, sel = doc.getSelection();
+        const r = doc.createRange(); r.selectNodeContents(box); sel.removeAllRanges(); sel.addRange(r);
         const dt = new DataTransfer(); dt.setData('text/plain', text);
         box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
         await wait(300);
-        if (!value()) document.execCommand('insertText', false, text);
+        if (!value()) doc.execCommand('insertText', false, text);
         await wait(200);
       }
       value() ? done.push('Description') : left.push('Description: the editor did not accept the text');
@@ -70,12 +76,12 @@ globalThis.haulFill = async ({ title, text, photos, size }) => {
     if (window.haulSent) left.push('Photos: already sent to this page. Reload it to send them again');
     else {
       const list = photos.map(toFile); let sent = 0;
-      const many = files('photos').find(i => i.multiple);
+      const many = photoBoxes().find(i => i.multiple);
       if (many) { give(many, list); sent = list.length; }
       else {
         const used = new Set();
         for (const f of list) { // one box per photo, and the page may add the next box only after an upload
-          const box = files('photos').find(i => !used.has(i) && !i.files.length);
+          const box = photoBoxes().find(i => !used.has(i) && !i.files.length);
           if (!box) break;
           used.add(box); give(box, [f]); sent++; await wait(700);
         }

@@ -51,7 +51,9 @@ globalThis.HAUL = (() => {
     if (/^[=+@]|^-(?!\s*\d)/.test(v)) v = "'" + v; // supplier text must not run as a spreadsheet formula
     return /[",\n]/.test(v) ? '"' + v.replaceAll('"', '""') + '"' : v;
   }).join(',')).join('\r\n');
+  // Shops cut titles at different lengths, so shorten at a word instead of mid-word
+  const fitTitle = (title, max) => title.length <= max ? title : title.slice(0, max + 1).replace(/\s+\S*$/, '').slice(0, max).replace(/[\s,;:&-]+$/, '');
   const folderName = title => title.normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, ' ').slice(0, 60).trim() || 'Product';
 
-  return { fullUrl, fileKey, readTable, isSizeTable, sizeLines, csv, folderName };
+  return { fullUrl, fileKey, readTable, isSizeTable, sizeLines, csv, fitTitle, folderName };
 })();

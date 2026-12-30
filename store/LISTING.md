@@ -1,35 +1,35 @@
 # Chrome Web Store listing
 
-**Name:** Haul: product photos to TikTok Shop
+**Name:** Haul: product pages to shop listings
 **Category:** Workflow and planning
 **Language:** English (UK)
 **Website:** https://haul-beryl.vercel.app
 **Privacy policy:** https://haul-beryl.vercel.app/privacy.html
 
-**Summary:** Collects photos, text and size charts from AliExpress and Alibaba, removes backgrounds, and fills in your TikTok Shop listing.
+**Summary:** Collects photos, text and size charts from AliExpress and Alibaba, removes backgrounds, and fills in TikTok Shop, eBay and Etsy listings.
 
 **Description**
 
-Haul turns a supplier's product page into a TikTok Shop listing without the copying and pasting.
+Haul turns a supplier's product page into a TikTok Shop, eBay or Etsy listing without the copying and pasting.
 
 - Get a product's full-size photos, title, description, specifications and size chart from AliExpress or Alibaba.
 - Choose the photos you want and put them in order.
 - Remove backgrounds and place the product on plain white. This runs on your own computer.
 - Edit the title and description before you use them.
-- Fill in the add product form in TikTok Seller Center. You check it and publish it yourself.
+- Fill in the new listing form on TikTok Shop, eBay or Etsy. You check it and publish it yourself.
 - Or save everything to a folder on your computer.
 
-Supplier photos and brand names can belong to someone else. Make sure you have the right to use them. Haul is independent and is not made or endorsed by TikTok, AliExpress or Alibaba.
+Supplier photos and brand names can belong to someone else. Make sure you have the right to use them. Haul is independent and is not made or endorsed by TikTok, eBay, Etsy, AliExpress or Alibaba.
 
 ## Privacy tab
 
-**Single purpose:** Collect product details from a supplier page and fill them into the user's own TikTok Shop listing.
+**Single purpose:** Collect product details from a supplier page and fill them into the user's own shop listing.
 
 - **sidePanel:** shows Haul beside the page.
-- **scripting:** reads the open supplier product page and fills in the TikTok Seller Center form, only when the user clicks.
+- **scripting:** reads the open supplier product page and fills in the open TikTok Shop, eBay or Etsy listing form, only when the user clicks.
 - **storage:** remembers the last collected product.
 - **downloads:** saves photos and text when the user clicks Save to computer.
-- **Host access:** AliExpress and Alibaba product pages, their image servers, and TikTok Seller Center. No other sites.
+- **Host access:** AliExpress and Alibaba product pages, their image servers, TikTok Seller Center, eBay and Etsy. No other sites.
 - **Remote code:** No. All code and the background removal model are in the package.
 - **Data use:** Website content, processed on the user's computer. Not sold, not shared, not sent to the developer.
 

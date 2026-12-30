@@ -1,8 +1,14 @@
-const $ = id => document.getElementById(id), { csv, folderName } = HAUL;
-const SUPPLIER = /^https:\/\/([\w-]+\.)*(aliexpress\.(com|us)\/item\/|alibaba\.com\/product-detail\/)/, SHOP = /^https:\/\/(seller-(uk|us)\.tiktok\.com|seller\.us\.tiktokshop\.com|([\w-]+\.)*tiktokglobalshop\.com)\//;
-const KINDS = { gallery: 'Gallery', colour: 'Options', description: 'Description' }, TITLE_MAX = 255, TEXT_MAX = 10000, PHOTO_MAX = 9;
+const $ = id => document.getElementById(id), { csv, fitTitle, folderName } = HAUL;
+const SUPPLIER = /^https:\/\/([\w-]+\.)*(aliexpress\.(com|us)\/item\/|alibaba\.com\/product-detail\/)/;
+// where Haul can fill a form, and each shop's own limits
+const SHOPS = [
+  { id: 'tiktok', name: 'TikTok', at: /^https:\/\/(seller-(uk|us)\.tiktok\.com|seller\.us\.tiktokshop\.com|([\w-]+\.)*tiktokglobalshop\.com)\//, title: 255, photos: 9 },
+  { id: 'ebay', name: 'eBay', at: /^https:\/\/www\.ebay\.(co\.uk|com)\/lstng/, title: 80, photos: 24 },
+  { id: 'etsy', name: 'Etsy', at: /^https:\/\/www\.etsy\.com\/.*listing-editor/, title: 140, photos: 20 },
+];
+const KINDS = { gallery: 'Gallery', colour: 'Options', description: 'Description' }, TEXT_MAX = 10000, PHOTO_START = 9;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
-let P = null, kind = 'gallery', picking = false, tab = null, shownCount = 0;
+let shop = null, P = null, kind = 'gallery', picking = false, tab = null, shownCount = 0;
 
 /* ---- figures, as on the dashboard ---- */
 const DOT = { 0: '01110100011001110101110011000101110', 1: '00100011000010000100001000010001110', 2: '01110100010000100010001000100011111', 3: '11111000100010000010000011000101110', 4: '00010001100101010010111110001000010', 5: '11111100001111000001000011000101110', 6: '00110010001000011110100011000101110', 7: '11111000010001000100010000100001000', 8: '01110100011000101110100011000101110', 9: '01110100011000101111000010001001100' };
@@ -46,7 +52,7 @@ const drawPhotos = () => {
     const b = el('button', { onclick() { kind = k; drawPhotos(); $('kinds').querySelector('[aria-pressed=true]').focus(); } }, label, el('span', { textContent: P.images.filter(i => i.kind === k).length }));
     b.setAttribute('aria-pressed', k === kind); return b;
   }));
-  $('hint').textContent = picking ? 'Click the photo that shows the size chart.' : n > PHOTO_MAX ? `TikTok takes ${PHOTO_MAX} photos. The first ${PHOTO_MAX} you chose will be sent.` : 'The first photo you choose becomes the main one.';
+  $('hint').textContent = picking ? 'Click the photo that shows the size chart.' : n > (shop || SHOPS[0]).photos ? `${(shop || SHOPS[0]).name} takes ${(shop || SHOPS[0]).photos} photos. The first ${(shop || SHOPS[0]).photos} you chose will be sent.` : 'The first photo you choose becomes the main one.';
   $('grid').replaceChildren(...list.map(i => el('li', {}, drawTile(i))));
   $('all').textContent = list.length && list.every(i => i.n) ? 'Clear' : 'Choose all'; $('all').hidden = picking;
   $('of').textContent = `of ${P.images.length} ${P.images.length === 1 ? 'photo' : 'photos'} chosen`; $('ruler').style.width = n / Math.max(1, P.images.length) * 100 + '%';
@@ -60,7 +66,7 @@ const drawSize = () => {
   else if (P.size) box.replaceChildren(el('table', {}, ...P.size.map((r, y) => el('tr', {}, ...r.map(v => el(y ? 'td' : 'th', { textContent: v }))))));
   else box.replaceChildren(el('p', { className: 'soft', textContent: 'No size table on this page. Suppliers often put it in a photo. If you see one above, pick it.' }));
 };
-const count = () => { for (const [id, out, max] of [['title', 'tlen', TITLE_MAX], ['text', 'dlen', TEXT_MAX]]) { const n = $(id).value.length; $(out).textContent = `${n}/${max}`; $(out).classList.toggle('over', n > max); } };
+const count = () => { for (const [id, out, max] of [['title', 'tlen', (shop || SHOPS[0]).title], ['text', 'dlen', TEXT_MAX]]) { const n = $(id).value.length; $(out).textContent = `${n}/${max}`; $(out).classList.toggle('over', n > max); } };
 const show = () => {
   for (const id of ['figure', 'photos', 'words', 'chart', 'bar', 'source']) $(id).hidden = false;
   $('site').textContent = P.site; $('name').textContent = P.title || 'Untitled product'; $('source').href = P.url;
@@ -77,7 +83,9 @@ const context = async () => {
   [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const url = tab?.url || '', on = SUPPLIER.test(url), same = P && url.startsWith(P.url);
   $('grab').disabled = !on; $('grab').hidden = !!P && !on; $('grab').textContent = same ? 'Get it again' : 'Get this product'; $('grab').className = same ? 'text' : 'solid';
-  $('fill').disabled = !SHOP.test(url); $('fill').title = $('fill').disabled ? 'Open the add product page in TikTok Seller Center first' : '';
+  const was = shop; shop = SHOPS.find(s => s.at.test(url)) || null;
+  $('fill').disabled = !shop; $('fill').textContent = `Fill ${shop?.name ?? 'shop'} form`; $('fill').title = shop ? '' : 'Open the new listing page on TikTok Shop, eBay or Etsy first';
+  if (P && shop !== was) { drawPhotos(); count(); }
 };
 chrome.tabs.onActivated.addListener(context); chrome.tabs.onUpdated.addListener((id, c) => { if (c.url || c.status === 'complete') context(); });
 
@@ -93,7 +101,7 @@ $('grab').onclick = async () => {
     stop(); P?.images.forEach(i => i.cutUrl && URL.revokeObjectURL(i.cutUrl));
     const specs = r.specs.map(([k, v]) => `${k[0].toUpperCase() + k.slice(1)}: ${v}`).join('\n');
     let n = 0;
-    P = { ...r, sizeUrl: null, text: [r.text, specs && 'Specifications\n' + specs].filter(Boolean).join('\n\n'), images: r.images.map(i => ({ ...i, n: i.kind === 'gallery' && n < PHOTO_MAX ? ++n : 0 })) };
+    P = { ...r, sizeUrl: null, text: [r.text, specs && 'Specifications\n' + specs].filter(Boolean).join('\n\n'), images: r.images.map(i => ({ ...i, n: i.kind === 'gallery' && n < PHOTO_START ? ++n : 0 })) };
     kind = 'gallery'; picking = false; show(); keep();
   } catch { say('Could not read this product. If the site shows a check or sign-in, finish it, reload the page and try again.'); context(); }
 };
@@ -154,10 +162,14 @@ $('save').onclick = () => busy('save', 'Saving…', async () => {
 
 const pack = async (blob, name) => ({ name, type: blob.type, b64: await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(blob); }) });
 $('fill').onclick = () => busy('fill', 'Filling…', async () => {
-  const photos = []; for (const i of chosen().slice(0, PHOTO_MAX)) photos.push(await pack(await jpeg(i.cut || await original(i)), `photo-${i.n}.jpg`));
-  const s = await sizeImage(), target = { tabId: tab.id };
+  const to = shop, target = { tabId: tab.id }, photos = [], own = to.id === 'tiktok'; // only TikTok has its own size chart box
+  const s = own || P.sizeUrl ? await sizeImage() : null, room = to.photos - (s && !own ? 1 : 0);
+  for (const i of chosen().slice(0, room)) photos.push(await pack(await jpeg(i.cut || await original(i)), `photo-${i.n}.jpg`));
+  if (s && !own) photos.push(await pack(s, 'size-chart.jpg'));
+  const title = fitTitle(P.title, to.title), text = P.text + (!own && P.size && !P.sizeUrl ? '\n\nSize chart\n' + P.size.map(r => r.join(' | ')).join('\n') : '');
   await chrome.scripting.executeScript({ target, files: ['fill.js'] });
-  const [{ result: r }] = await chrome.scripting.executeScript({ target, func: d => haulFill(d), args: [{ title: P.title, text: P.text.slice(0, TEXT_MAX), photos, size: s && await pack(s, 'size-chart.jpg') }] });
+  const [{ result: r }] = await chrome.scripting.executeScript({ target, func: d => haulFill(d), args: [{ shop: to.id, title, text: text.slice(0, TEXT_MAX), photos, size: own && s ? await pack(s, 'size-chart.jpg') : null }] });
+  if (title !== P.title && r.done.includes('Title')) r.left.unshift(`Title: shortened to fit ${to.name}'s ${to.title} characters`);
   say([r.done.length ? 'Filled: ' + r.done.join(', ') : 'Nothing was filled.', ...r.left, r.done.length && 'Check everything, then publish it yourself.'].filter(Boolean).join('\n'), 20000);
 });
 

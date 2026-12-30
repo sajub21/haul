@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Haul: product photos to TikTok Shop",
+  "name": "Haul: product pages to shop listings",
   "short_name": "Haul",
-  "version": "1.0.0",
-  "description": "Collects photos, text and size charts from AliExpress and Alibaba, removes backgrounds, and fills in your TikTok Shop listing.",
+  "version": "1.1.0",
+  "description": "Collects photos, text and size charts from AliExpress and Alibaba, removes backgrounds, and fills in TikTok Shop, eBay and Etsy listings.",
   "minimum_chrome_version": "124",
   "icons": { "48": "icon-48.png", "128": "icon-128.png" },
   "action": { "default_title": "Open Haul" },
@@ -14,7 +14,8 @@
     "https://*.aliexpress.com/*", "https://*.aliexpress.us/*", "https://*.alibaba.com/*",
     "https://*.alicdn.com/*", "https://*.aliexpress-media.com/*",
     "https://seller-uk.tiktok.com/*", "https://seller-us.tiktok.com/*", "https://seller.us.tiktokshop.com/*",
-    "https://*.tiktokglobalshop.com/*"
+    "https://*.tiktokglobalshop.com/*",
+    "https://www.ebay.co.uk/*", "https://www.ebay.com/*", "https://www.etsy.com/*"
   ],
   "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" }
 }
