@@ -22,7 +22,7 @@ Use the release, not a clone: the background-removal model is too large for the 
 
 - Computers only. Chrome on phones does not support extensions.
 - On the live UK Seller Center, filling the title, description, photos, size chart, price, stock and colour and size table is tested, without submitting. Choose a category first: TikTok hides most boxes until then.
-- eBay and Etsy filling is tested on practice forms only.
+- On the live eBay UK form, filling the title, description, photos, price and quantity is tested, without listing. eBay starts with its own title and price; Haul replaces them the first time and tells you. Etsy is tested on a practice form only.
 - Sold-out photos are recognised when they match an option's photo. Other pictures of a sold-out colour, such as someone wearing it, are not.
 - Only TikTok gets its table of colours and sizes filled. For eBay and Etsy, `in-stock-options.csv` lists them with your prices.
 - Tax is not part of the profit figure.

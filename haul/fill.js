@@ -42,13 +42,14 @@ globalThis.haulFill = async ({ shop, title, text, photos, size, price, options, 
   const press = e => e && ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach(t => e.dispatchEvent(new (t[0] === 'p' ? PointerEvent : MouseEvent)(t, { bubbles: true, cancelable: true, view: window, detail: 1 })));
   // eBay and Etsy have a single photo box, sometimes with no label near it
   const photoBoxes = () => { const f = files('photos'); return f.length || shop === 'tiktok' ? f : [...files('other'), ...files('price'), ...files('title'), ...files(null)]; };
-  const done = [], left = [];
+  const done = [], left = [], first = shop === 'ebay' && !window.haulFilled; // eBay's own starting values are replaced once, never the seller's later edits
 
   if (title) {
     const box = document.querySelector('input[name=title],textarea[name=title]') || [...document.querySelectorAll('input:not([type]),input[type=text],textarea')].find(e => shown(e) && !e.readOnly && !e.disabled && (kindOf(e) === 'title' || /product (name|title)/i.test(e.placeholder)));
     if (!box) left.push('Title: no product name box found');
-    else if (box.value.trim()) left.push('Title: already has text, so it was left alone');
-    else {
+    else if (box.value.trim() && !first) left.push('Title: already has text, so it was left alone');
+    else { // eBay always starts with the words that were searched for
+      if (box.value.trim() && box.value !== title) left.push(`Title: replaced "${box.value.trim()}"`);
       const max = box.maxLength > 0 ? box.maxLength : 255;
       put(box, title.slice(0, max));
       done.push('Title');
@@ -58,7 +59,7 @@ globalThis.haulFill = async ({ shop, title, text, photos, size, price, options, 
   if (text) {
     // eBay keeps its description editor in a frame of its own
     const frame = document.querySelector('iframe[title="Description" i],iframe[aria-label="Description" i]');
-    let body = null; try { body = frame?.contentDocument?.body; } catch { /* another site's frame */ }
+    let body = null; try { body = frame?.contentDocument?.body; body = body?.querySelector('[contenteditable=true]') ?? body; } catch { /* another site's frame */ }
     const box = body || [...document.querySelectorAll('[contenteditable=true],textarea')].find(e => shown(e) && !e.readOnly && !e.disabled && kindOf(e) === 'text');
     const value = () => (box.value ?? box.innerText).trim();
     if (!box) left.push('Description: no description box found');
@@ -141,13 +142,16 @@ globalThis.haulFill = async ({ shop, title, text, photos, size, price, options, 
     const boxes = [...document.querySelectorAll('input:not([type]),input[type=text],input[type=number],input[type=tel]')].filter(e => shown(e) && !e.readOnly && !e.disabled);
     const box = boxes.find(e => e.name === 'price') || boxes.find(e => kindOf(e) === 'price');
     if (!box) left.push(shop === 'tiktok' ? 'Price: TikTok shows its box only after you choose a category. Choose one, then click Fill again' : 'Price: no price box found');
-    else if (box.value.trim() && +box.value !== 0) left.push('Price: already has a number, so it was left alone');
-    else {
+    else if (box.value.trim() && +box.value !== 0 && !first) left.push('Price: already has a number, so it was left alone');
+    else { // eBay starts with a price it suggests, which can be below what the supplier charges
+      if (+box.value && +box.value !== +price) left.push(`Price: replaced ${box.value}, which was there before`);
       put(box, price);
       done.push('Price');
     }
   }
 
+  const many = first && stock && document.querySelector('input[name=quantity]');
+  if (many) { put(many, stock); done.push('Quantity'); }
   if (stock && !sorted && shop === 'tiktok') {
     const box = [...document.querySelectorAll('td input')].find(e => shown(e) && !e.disabled && !e.value && kindOf(e) === 'stock');
     if (box) { put(box, stock); done.push('Stock'); }
@@ -157,8 +161,8 @@ globalThis.haulFill = async ({ shop, title, text, photos, size, price, options, 
     if (window.haulSent) left.push('Photos: already sent to this page. Reload it to send them again');
     else {
       const list = photos.map(toFile); let sent = 0;
-      const many = photoBoxes().find(i => i.multiple);
-      if (many) { give(many, list); sent = list.length; }
+      const all = photoBoxes().find(i => i.multiple);
+      if (all) { give(all, list); sent = list.length; }
       else {
         const used = new Set();
         for (const f of list) { // one box per photo, and the page may add the next box only after an upload
@@ -177,5 +181,6 @@ globalThis.haulFill = async ({ shop, title, text, photos, size, price, options, 
     if (box) { give(box, [toFile(size)]); done.push('Size chart'); }
     else left.push('Size chart: TikTok shows its box only after you choose a category. Choose one, then click Fill again');
   }
+  if (done.length) window.haulFilled = true;
   return { done, left };
 };

@@ -261,7 +261,7 @@ $('fill').onclick = () => busy('fill', 'Filling…', async () => {
   if (!own && P.stock?.groups.length) r.left.push(`Colours and sizes: ${to.name} adds these in a separate window, so add them yourself. Save to computer gives you the list with prices`);
   const named = brands(P.title + '\n' + P.text); if (named.length) r.left.push('Brand names in the text: ' + named.join(', '));
   if (r.done.includes('Title') && P.stock?.max && !(await WATCH.all()).some(w => w.url === P.url)) { await WATCH.add(P); r.left.push('Haul will now watch this product for stock and price changes'); }
-  if (clash) r.left.push(`Price: ${to.name} here uses ${home} but the supplier price is in ${P.money}, so it was left empty`);
+  if (clash) r.left.push(`Price: ${to.name} here uses ${home} but the supplier price is in ${P.money}, so type the price yourself`);
   if (title !== P.title && r.done.includes('Title')) r.left.unshift(`Title: shortened to fit ${to.name}'s ${to.title} characters`);
   say([r.done.length ? 'Filled: ' + r.done.join(', ') : 'Nothing was filled.', ...r.left, r.done.length && 'Check everything, then publish it yourself.'].filter(Boolean).join('\n'), 20000);
 });
